@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laymun Architect v14 | 没入空間設計システム</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.95);
+            --accent-primary: #38bdf8;
+            --accent-safety: #f43f5e;
+            --accent-mitate: #a855f7;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --sidebar-width: 300px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* --- UI Panels --- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        .logo {
+            font-size: 1.25rem;
+            font-weight: 900;
+            margin-bottom: 32px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-mitate));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .section { margin-bottom: 24px; }
+        .section-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            letter-spacing: 0.15em;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        /* --- Controls --- */
+        .input-group { margin-bottom: 12px; }
+        .input-label { display: block; font-size: 0.8rem; margin-bottom: 4px; color: var(--text-dim); }
+        .input-field {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: white;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        .input-field:focus { border-color: var(--accent-primary); }
+
+        .btn {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .btn-primary { background: var(--accent-primary); color: #000; }
+        .btn-secondary { background: rgba(255, 255, 255, 0.1); color: white; }
+        .btn-success { background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .btn-color { width: 100%; height: 36px; border-radius: 6px; margin-bottom: 4px; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; }
+        .btn-danger { background: rgba(244, 63, 94, 0.2); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.3); }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+
+        /* --- Main Content --- */
+        .main { flex-grow: 1; display: flex; flex-direction: column; position: relative; }
+        .top-bar {
+            height: 70px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            gap: 16px;
+            background: var(--panel-bg);
+            overflow-x: auto;
+        }
+
+        .scene-tabs { display: flex; gap: 8px; align-items: center; }
+        .scene-tab {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.05);
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+        .scene-tab.active { background: var(--accent-primary); color: #000; font-weight: 700; }
+        .btn-add-scene {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            border: none;
+        }
+
+        .viewport {
+            flex-grow: 1;
+            overflow: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            background-image: 
+                radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.03) 1px, transparent 0);
+            background-size: 20px 20px;
+        }
+
+        canvas {
+            background: #1e293b;
+            box-shadow: 0 32px 64px -12px rgba(0, 0, 0, 0.5);
+            border-radius: 4px;
+            cursor: crosshair;
+        }
+        canvas.grabbing { cursor: grabbing; }
+
+        /* --- Inspector --- */
+        .inspector {
+            width: 320px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid var(--border-color);
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .empty-state {
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .prop-detail-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            animation: slideIn 0.2s ease-out;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* --- Global Print Export Container --- */
+        #print-container { display: none; }
+
+        /* --- Printing --- */
+        @media print {
+            body { background: white !important; overflow: visible !important; height: auto !important; }
+            .sidebar, .main, .inspector, .btn-add-scene { display: none !important; }
+            #print-container { display: block !important; }
+            .print-page { page-break-after: always; padding: 20px; text-align: center; }
+            .print-page:last-child { page-break-after: auto; }
+            .print-image { max-width: 100%; border: 2px solid #000; margin-top: 10px; }
+            .print-title { font-size: 1.5rem; font-weight: bold; margin-bottom: 10px; text-align: left; color: #000; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">LAYMUN ARCHITECT <span style="font-size: 0.6rem; vertical-align: top; opacity: 0.5;">v14.0</span></div>
+        
+        <div class="section">
+            <span class="section-title">会場設定 (Venue)</span>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <div class="input-group">
+                    <label class="input-label">幅 (m)</label>
+                    <input type="number" id="venue-w" class="input-field" value="12" step="0.5" onchange="updateVenueSize()">
+                </div>
+                <div class="input-group">
+                    <label class="input-label">奥行 (m)</label>
+                    <input type="number" id="venue-h" class="input-field" value="8" step="0.5" onchange="updateVenueSize()">
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <span class="section-title">大型プロップ (Furniture Presets)</span>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <button class="btn btn-color" style="background: #38bdf8; color: #000; font-size: 0.7rem;" onclick="addProp('大型1.8x0.45', 1.8, 0.45, '#38bdf8', 'rect')">1.8m x 0.45m</button>
+                <button class="btn btn-color" style="background: #a855f7; color: #fff; font-size: 0.7rem;" onclick="addProp('大型1.8x0.6', 1.8, 0.6, '#a855f7', 'rect')">1.8m x 0.6m</button>
+                <button class="btn btn-color" style="background: #f43f5e; color: #fff; font-size: 0.7rem;" onclick="addProp('大型3x0.05', 3.0, 0.05, '#f43f5e', 'rect')">3.0m x 0.05m</button>
+                <button class="btn btn-color" style="background: #10b981; color: #fff; font-size: 0.7rem;" onclick="addProp('大型0.5x0.5', 0.5, 0.5, '#10b981', 'rect')">0.5m x 0.5m</button>
+            </div>
+            <button class="btn btn-secondary" onclick="addProp('カスタム大型', 1.0, 1.0, '#64748b', 'rect')">+ カスタム大型を追加</button>
+        </div>
+
+        <div class="section">
+            <span class="section-title">小型プロップ (Small Items)</span>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-bottom: 8px;">
+                <button class="btn btn-secondary" style="font-size: 1rem;" onclick="addProp('小物', 0.1, 0.1, '#fbbf24', 'circle')">●</button>
+                <button class="btn btn-secondary" style="font-size: 1rem;" onclick="addProp('小物', 0.1, 0.1, '#fbbf24', 'diamond')">◆</button>
+                <button class="btn btn-secondary" style="font-size: 1rem;" onclick="addProp('小物', 0.1, 0.1, '#fbbf24', 'triangle')">▲</button>
+            </div>
+            <button class="btn btn-secondary" onclick="addProp('カスタム小型', 0.2, 0.2, '#fbbf24', 'rect')">+ カスタム小型を追加</button>
+        </div>
+
+        <div style="margin-top: auto;">
+            <button class="btn btn-primary" onclick="exportCurrentScene()">現在のシーンのみPDF</button>
+            <button class="btn btn-secondary" onclick="exportAllScenes()">全シーン一括PDF出力</button>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="top-bar">
+            <div class="scene-tabs" id="scene-tabs-container"></div>
+            <button class="btn-add-scene" onclick="addNewScene()">+</button>
+            <div style="flex-grow:1"></div>
+            <div class="input-group" style="margin-bottom:0; width: 220px;">
+                <input type="text" id="active-scene-name" class="input-field" placeholder="シーン名を編集" oninput="renameActiveScene(this.value)">
+            </div>
+        </header>
+
+        <div class="viewport">
+            <canvas id="canvas"></canvas>
+        </div>
+    </main>
+
+    <aside class="inspector" id="inspector">
+        <div class="section-title">インスペクター (Prop Info)</div>
+        <div id="inspector-content" class="empty-state">
+            プロップを選択してください
+        </div>
+    </aside>
+
+    <div id="print-container"></div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const SCALE = 50; 
+        
+        let venueW = 12;
+        let venueH = 8;
+        let activeSceneId = 0;
+        let scenes = [{ id: 0, name: 'Scene 1' }];
+        let props = [];
+
+        let selectedPropId = null;
+        let isDragging = false;
+        let dragTarget = null;
+        let dragOffset = { x: 0, y: 0 };
+        let isExportMode = false;
+
+        function updateVenueSize() {
+            venueW = parseFloat(document.getElementById('venue-w').value) || 1;
+            venueH = parseFloat(document.getElementById('venue-h').value) || 1;
+            initCanvas();
+        }
+
+        function initCanvas() {
+            canvas.width = venueW * SCALE;
+            canvas.height = venueH * SCALE;
+            draw();
+        }
+
+        function drawShape(p, isActive) {
+            if (isExportMode && !isActive) return;
+
+            ctx.save();
+            ctx.globalAlpha = isActive ? 1.0 : 0.15;
+            
+            const px = p.x * SCALE;
+            const py = p.y * SCALE;
+            const pw = p.w * SCALE;
+            const ph = p.h * SCALE;
+            const rotation = (p.rotation || 0) * Math.PI / 180;
+
+            ctx.translate(px + pw/2, py + ph/2);
+            ctx.rotate(rotation);
+            
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            if (p.shape === 'circle') {
+                ctx.arc(0, 0, Math.max(pw, ph)/2, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (p.shape === 'diamond') {
+                ctx.moveTo(0, -ph/2); ctx.lineTo(pw/2, 0); ctx.lineTo(0, ph/2); ctx.lineTo(-pw/2, 0);
+                ctx.closePath(); ctx.fill();
+            } else if (p.shape === 'triangle') {
+                ctx.moveTo(0, -ph/2); ctx.lineTo(pw/2, ph/2); ctx.lineTo(-pw/2, ph/2);
+                ctx.closePath(); ctx.fill();
+            } else {
+                ctx.fillRect(-pw/2, -ph/2, pw, ph);
+            }
+
+            if (p.id === selectedPropId && !isExportMode) {
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                if (p.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, Math.max(pw, ph)/2 + 2, 0, Math.PI * 2); ctx.stroke(); }
+                else ctx.strokeRect(-pw/2 - 2, -ph/2 - 2, pw + 4, ph + 4);
+            } else {
+                ctx.strokeStyle = isExportMode ? '#000' : 'rgba(255,255,255,0.2)';
+                ctx.lineWidth = 1;
+                if (p.shape === 'rect') ctx.strokeRect(-pw/2, -ph/2, pw, ph);
+                else if (isExportMode) {
+                    if (p.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, Math.max(pw, ph)/2, 0, Math.PI * 2); ctx.stroke(); }
+                    else { ctx.stroke(); } // Generic stroke for other shapes in print
+                }
+            }
+
+            if (p.isLocked && !isExportMode) {
+                ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif'; ctx.fillText('🔒', pw/2 - 12, ph/2 - 5);
+            }
+
+            ctx.rotate(-rotation);
+            ctx.fillStyle = isExportMode ? '#000' : (isActive ? '#fff' : 'rgba(255,255,255,0.3)');
+            ctx.font = pw < 20 ? '9px sans-serif' : 'bold 11px sans-serif';
+            ctx.fillText(p.name, -pw/2, -ph/2 - 5);
+
+            ctx.restore();
+        }
+
+        function draw(overrideSceneId = null) {
+            const currentId = overrideSceneId !== null ? overrideSceneId : activeSceneId;
+            if (isExportMode) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+            else { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+            ctx.strokeStyle = isExportMode ? '#eee' : 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= venueW; i++) { ctx.beginPath(); ctx.moveTo(i * SCALE, 0); ctx.lineTo(i * SCALE, canvas.height); ctx.stroke(); }
+            for (let i = 0; i <= venueH; i++) { ctx.beginPath(); ctx.moveTo(0, i * SCALE); ctx.lineTo(canvas.width, i * SCALE); ctx.stroke(); }
+            ctx.strokeStyle = isExportMode ? '#000' : '#475569'; ctx.lineWidth = 4;
+            ctx.strokeRect(0, 0, canvas.width, canvas.height);
+            props.forEach(p => drawShape(p, p.scene === currentId));
+            ctx.globalAlpha = 1.0;
+        }
+
+        function renderSceneTabs() {
+            const container = document.getElementById('scene-tabs-container');
+            container.innerHTML = '';
+            scenes.forEach(s => {
+                const tab = document.createElement('div');
+                tab.className = `scene-tab ${s.id === activeSceneId ? 'active' : ''}`;
+                tab.innerText = s.name;
+                tab.onclick = () => switchScene(s.id);
+                container.appendChild(tab);
+            });
+            const activeScene = scenes.find(s => s.id === activeSceneId);
+            document.getElementById('active-scene-name').value = activeScene ? activeScene.name : '';
+        }
+
+        function addNewScene() {
+            if (scenes.length >= 10) return;
+            const nextId = scenes.length > 0 ? Math.max(...scenes.map(s => s.id)) + 1 : 0;
+            scenes.push({ id: nextId, name: `Scene ${scenes.length + 1}` });
+            switchScene(nextId);
+        }
+
+        function switchScene(id) {
+            activeSceneId = id; selectedPropId = null;
+            renderSceneTabs(); updateInspector(); draw();
+        }
+
+        function renameActiveScene(newName) {
+            const scene = scenes.find(s => s.id === activeSceneId);
+            if (scene) { scene.name = newName; renderSceneTabs(); }
+        }
+
+        canvas.addEventListener('mousedown', e => {
+            if (isExportMode) return;
+            const rect = canvas.getBoundingClientRect();
+            const mx = (e.clientX - rect.left) / SCALE;
+            const my = (e.clientY - rect.top) / SCALE;
+
+            // Accurate hit detection for rotated rects with "Hit Padding"
+            const target = [...props].reverse().find(p => {
+                const cx = p.x + p.w / 2;
+                const cy = p.y + p.h / 2;
+                const rotation = (p.rotation || 0) * Math.PI / 180;
+
+                // 1. Point relative to center
+                const dx = mx - cx;
+                const dy = my - cy;
+
+                // 2. Rotate point backwards
+                const rx = dx * Math.cos(-rotation) - dy * Math.sin(-rotation);
+                const ry = dx * Math.sin(-rotation) + dy * Math.cos(-rotation);
+
+                // 3. Check within bounds + PADDING (15px = 0.3m buffer for thin lines)
+                const padding = 0.15; // 15cm buffer
+                return Math.abs(rx) <= (p.w / 2 + padding) && Math.abs(ry) <= (p.h / 2 + padding);
+            });
+
+            if (target) {
+                selectedPropId = target.id;
+                if (!target.isLocked) {
+                    isDragging = true; dragTarget = target;
+                    dragOffset = { x: mx - target.x, y: my - target.y };
+                    canvas.classList.add('grabbing');
+                }
+            } else { selectedPropId = null; }
+            updateInspector(); draw();
+        });
+
+        window.addEventListener('mousemove', e => {
+            if (!isDragging || !dragTarget || isExportMode || dragTarget.isLocked) return;
+            const rect = canvas.getBoundingClientRect();
+            const mx = (e.clientX - rect.left) / SCALE;
+            const my = (e.clientY - rect.top) / SCALE;
+            dragTarget.x = Math.round((mx - dragOffset.x) * 20) / 20; 
+            dragTarget.y = Math.round((my - dragOffset.y) * 20) / 20;
+            draw(); 
+            const coords = document.getElementById('prop-coords-display');
+            if (coords) coords.innerText = `座標: X:${dragTarget.x}m, Y:${dragTarget.y}m`;
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false; dragTarget = null;
+            canvas.classList.remove('grabbing');
+        });
+
+        function addProp(name, w, h, color, shape = 'rect') {
+            const newProp = { id: Date.now(), name, x: 1, y: 1, w, h, color, shape, scene: activeSceneId, isLocked: false, rotation: 0 };
+            props.push(newProp);
+            selectedPropId = newProp.id; updateInspector(); draw();
+        }
+
+        function duplicateProp() {
+            const prop = props.find(p => p.id === selectedPropId);
+            if (!prop) return;
+            const newProp = { ...prop, id: Date.now(), x: prop.x + 0.2, y: prop.y + 0.2, isLocked: false };
+            props.push(newProp);
+            selectedPropId = newProp.id; updateInspector(); draw();
+        }
+
+        function updateInspector() {
+            const container = document.getElementById('inspector-content');
+            const prop = props.find(p => p.id === selectedPropId);
+            if (!prop) { container.innerHTML = '<div class="empty-state">プロップを選択してください</div>'; return; }
+            
+            container.innerHTML = `
+                <div class="prop-detail-card">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;">
+                        <button class="btn ${prop.isLocked ? 'btn-danger' : 'btn-secondary'}" onclick="updatePropData('isLocked', ${!prop.isLocked}, true)">
+                            ${prop.isLocked ? '🔓 解除' : '🔒 固定'}
+                        </button>
+                        <button class="btn btn-success" onclick="duplicateProp()">❐ 複製</button>
+                    </div>
+                    <div class="input-group"><label class="input-label">名称</label><input type="text" class="input-field" value="${prop.name}" oninput="updatePropData('name', this.value, false)"></div>
+                    <div class="input-group">
+                        <label class="input-label">回転角度: <span id="rot-val">${prop.rotation || 0}</span>°</label>
+                        <input type="range" min="0" max="345" step="15" class="input-field" style="padding:0;" value="${prop.rotation || 0}" 
+                               oninput="document.getElementById('rot-val').innerText=this.value; updatePropData('rotation', parseInt(this.value), false)">
+                    </div>
+                    <div class="input-group"><label class="input-label">カラー</label><input type="color" class="input-field" style="padding:0; height: 32px;" value="${prop.color}" oninput="updatePropData('color', this.value, true)"></div>
+                    <div class="input-group"><label class="input-label">形状</label><select class="input-field" onchange="updatePropData('shape', this.value, true)">
+                        <option value="rect" ${prop.shape === 'rect' ? 'selected' : ''}>■ 四角</option>
+                        <option value="circle" ${prop.shape === 'circle' ? 'selected' : ''}>● 円</option>
+                        <option value="diamond" ${prop.shape === 'diamond' ? 'selected' : ''}>◆ 菱形</option>
+                        <option value="triangle" ${prop.shape === 'triangle' ? 'selected' : ''}>▲ 三角</option>
+                    </select></div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div class="input-group"><label class="input-label">幅 (m)</label><input type="number" class="input-field" value="${prop.w}" step="0.05" oninput="updatePropData('w', parseFloat(this.value), true)" ${prop.isLocked ? 'disabled' : ''}></div>
+                        <div class="input-group"><label class="input-label">奥 (m)</label><input type="number" class="input-field" value="${prop.h}" step="0.05" oninput="updatePropData('h', parseFloat(this.value), true)" ${prop.isLocked ? 'disabled' : ''}></div>
+                    </div>
+                    <div id="prop-coords-display" style="font-size: 0.75rem; color: var(--text-dim); margin-bottom: 15px;">座標: X:${prop.x}m, Y:${prop.y}m</div>
+                    <div class="input-group"><label class="input-label">所属シーン</label><select class="input-field" onchange="updatePropData('scene', parseInt(this.value), true)">
+                        ${scenes.map(s => `<option value="${s.id}" ${prop.scene === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+                    </select></div>
+                    <button class="btn btn-danger" onclick="deleteProp()">プロップを削除</button>
+                </div>
+            `;
+        }
+
+        function updatePropData(key, value, shouldRefreshUI = false) {
+            const prop = props.find(p => p.id === selectedPropId);
+            if (prop) { prop[key] = value; draw(); if (shouldRefreshUI) updateInspector(); }
+        }
+
+        function deleteProp() {
+            props = props.filter(p => p.id !== selectedPropId);
+            selectedPropId = null; updateInspector(); draw();
+        }
+
+        function exportCurrentScene() {
+            isExportMode = true; selectedPropId = null; draw();
+            setTimeout(() => {
+                const printContainer = document.getElementById('print-container');
+                printContainer.innerHTML = ''; addPrintPage(activeSceneId);
+                window.print(); isExportMode = false; draw();
+            }, 100);
+        }
+
+        function exportAllScenes() {
+            isExportMode = true; selectedPropId = null;
+            const printContainer = document.getElementById('print-container');
+            printContainer.innerHTML = '';
+            scenes.forEach(s => { draw(s.id); addPrintPage(s.id); });
+            setTimeout(() => { window.print(); isExportMode = false; draw(); }, 500);
+        }
+
+        function addPrintPage(sceneId) {
+            const scene = scenes.find(s => s.id === sceneId);
+            const dataUrl = canvas.toDataURL('image/png');
+            const page = document.createElement('div');
+            page.className = 'print-page';
+            page.innerHTML = `
+                <div class="print-title">Laymun Architect Export | ${scene.name}</div>
+                <img src="${dataUrl}" class="print-image">
+                <div style="margin-top:10px; font-size: 0.8rem; text-align: left;">会場サイズ: ${venueW}m x ${venueH}m</div>
+            `;
+            document.getElementById('print-container').appendChild(page);
+        }
+
+        renderSceneTabs();
+        initCanvas();
+    </script>
+</body>
+</html>
